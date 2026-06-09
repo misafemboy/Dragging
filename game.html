@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragging Game</title>
+    <style>
+        * {
+            user-select: none;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(180deg, #a200ff, #c300ff, #ff00ea, #7700ff);
+            background-size: 100% 400%;
+            animation: gradientMove 10s ease infinite;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            font-family: 'Courier New', Courier, monospace;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientMove {
+            0% { background-position: 0% 0%; }
+            50% { background-position: 0% 100%; }
+            100% { background-position: 0% 0%; }
+        }
+
+        .logo {
+            display: flex;
+            align-items: flex-end;
+            gap: 15px;
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 200;
+            background: rgba(0,0,0,0.4);
+            padding: 8px 20px;
+            border-radius: 50px;
+            backdrop-filter: blur(5px);
+        }
+        .logo h2 {
+            margin-bottom: 5px;
+            font-family: 'Courier New', Courier, monospace;
+            color: white;
+            text-shadow: 0 0 5px black;
+        }
+        .logo img {
+            border-radius: 50%;
+            border: 2px solid white;
+        }
+
+        .game-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            padding: 10px 20px;
+            border-radius: 20px;
+            border: 1px solid #ff00ea;
+            text-align: center;
+            z-index: 200;
+            font-family: monospace;
+        }
+        .game-panel div {
+            margin: 5px 0;
+        }
+        .score {
+            color: #00ff41;
+            font-size: 1.3rem;
+        }
+        .score span {
+            font-size: 2rem;
+            color: #ff00ea;
+            font-weight: bold;
+        }
+        .timer {
+            color: white;
+            font-size: 1rem;
+        }
+
+        .game-field {
+            position: relative;
+            width: 100%;
+            min-height: 85vh;
+            margin-top: 80px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 30px;
+            border: 1px dashed rgba(255,255,255,0.3);
+            overflow: hidden;
+        }
+
+        .cube {
+            position: absolute;
+            width: 90px;
+            height: 90px;
+            border-radius: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: grab;
+            font-weight: bold;
+            color: white;
+            text-shadow: 0 0 3px black;
+            box-shadow: 0 0 15px currentColor;
+            transition: 0.05s linear;
+            z-index: 50;
+            font-family: monospace;
+            font-size: 0.8rem;
+            text-align: center;
+            backdrop-filter: blur(2px);
+        }
+        .cube:active {
+            cursor: grabbing;
+        }
+        .cube.dragging {
+            opacity: 0.7;
+            cursor: grabbing;
+            z-index: 999;
+        }
+
+        .dropzone {
+            position: absolute;
+            width: 130px;
+            height: 130px;
+            border-radius: 20px;
+            border: 3px dashed rgba(255,255,255,0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            background: rgba(0,0,0,0.3);
+            backdrop-filter: blur(4px);
+            transition: 0.1s;
+            z-index: 40;
+            font-family: monospace;
+            font-size: 0.7rem;
+            text-align: center;
+            color: white;
+        }
+        .dropzone.active {
+            border: 3px solid #ff00ea;
+            background: rgba(255, 0, 234, 0.3);
+            transform: scale(1.02);
+            box-shadow: 0 0 20px #ff00ea;
+        }
+        .dropzone span {
+            background: black;
+            padding: 4px 8px;
+            border-radius: 20px;
+            margin-top: 5px;
+            font-size: 0.7rem;
+        }
+
+        .reset-btn {
+            position: fixed;
+            bottom: 20px;
+            left: 20px;
+            background: #6b0b97;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-family: monospace;
+            z-index: 200;
+            transition: 0.2s;
+        }
+        .reset-btn:hover {
+            background: #6f00ff;
+            transform: scale(1.02);
+        }
+
+        .message {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0,0,0,0.7);
+            padding: 10px 20px;
+            border-radius: 30px;
+            color: #ff00ea;
+            font-weight: bold;
+            z-index: 200;
+            font-family: monospace;
+            backdrop-filter: blur(4px);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="logo">
+        <img src="logo.jpg" alt="logo" style="width: 50px; height: 50px;">
+        <h2>by @misafemboy | миша фембой</h2>
+    </div>
+
+    <div class="game-panel">
+        <div class="score">ОЧКИ <span id="score">0</span></div>
+        <div class="timer">СМЕНА ЧЕРЕЗ <span id="timer">5</span> сек</div>
+    </div>
+
+    <div class="game-field" id="gameField"></div>
+
+    <button class="reset-btn" id="resetBtn">НОВАЯ ИГРА</button>
+    <div class="message" id="message"></div>
+
+    <script>
+        const gameField = document.getElementById('gameField');
+        const scoreSpan = document.getElementById('score');
+        const timerSpan = document.getElementById('timer');
+        const messageDiv = document.getElementById('message');
+        const resetBtn = document.getElementById('resetBtn');
+
+        let score = 0;
+        let timeLeft = 5;
+        let interval = null;
+        let cubes = [];
+        let zones = [];
+        let draggedCube = null;
+        let offsetX = 0, offsetY = 0;
+        let isDragging = false;
+        let gameActive = true;
+        let startMouseX = 0, startMouseY = 0;
+
+        const colorPairs = [
+            { name: 'КРАСНЫЙ', color: '#ff3333', zoneColor: '#ff3333' },
+            { name: 'ЗЕЛЕНЫЙ', color: '#33ff33', zoneColor: '#33ff33' },
+            { name: 'СИНИЙ', color: '#3399ff', zoneColor: '#3399ff' },
+            { name: 'ЖЕЛТЫЙ', color: '#ffcc00', zoneColor: '#ffcc00' },
+            { name: 'ФИОЛЕТ', color: '#cc66ff', zoneColor: '#cc66ff' },
+            { name: 'ОРАНЖ', color: '#ff9933', zoneColor: '#ff9933' }
+        ];
+
+        function random(min, max) {
+            return Math.random() * (max - min) + min;
+        }
+
+        function getRandomColorPair() {
+            return colorPairs[Math.floor(Math.random() * colorPairs.length)];
+        }
+
+        function getFieldBounds() {
+            const rect = gameField.getBoundingClientRect();
+            return { width: rect.width, height: rect.height, top: rect.top, left: rect.left };
+        }
+
+        function checkDropOnZones(cube) {
+            if (!cube) return false;
+            const cubeRect = cube.getBoundingClientRect();
+            const cubeCenterX = cubeRect.left + cubeRect.width / 2;
+            const cubeCenterY = cubeRect.top + cubeRect.height / 2;
+
+            for (let i = 0; i < zones.length; i++) {
+                const zone = zones[i];
+                const zoneRect = zone.getBoundingClientRect();
+                if (cubeCenterX >= zoneRect.left && cubeCenterX <= zoneRect.right &&
+                    cubeCenterY >= zoneRect.top && cubeCenterY <= zoneRect.bottom) {
+                    
+                    const cubeColor = cube.getAttribute('data-color');
+                    const zoneColor = zone.getAttribute('data-color');
+                    
+                    if (cubeColor === zoneColor) {
+                        score += 10;
+                        scoreSpan.innerText = score;
+                        showMessage('+10 очков', '#00ff41');
+                        cube.remove();
+                        cubes = cubes.filter(c => c !== cube);
+                        zone.style.background = `${zoneColor}40`;
+                        setTimeout(() => zone.style.background = 'rgba(0,0,0,0.3)', 300);
+                        return true;
+                    } else {
+                        score = Math.max(0, score - 5);
+                        scoreSpan.innerText = score;
+                        showMessage('-5 очков', '#ff6666');
+                        return true;
+                    }
+                }
+            }
+            return false;
+        }
+
+        function createCube(pair, x, y) {
+            const cube = document.createElement('div');
+            cube.className = 'cube';
+            cube.style.background = `radial-gradient(circle at 30% 30%, ${pair.color}, #500050)`;
+            cube.style.left = x + 'px';
+            cube.style.top = y + 'px';
+            cube.innerText = pair.name;
+            cube.setAttribute('data-color', pair.zoneColor);
+            cube.setAttribute('data-id', Date.now() + Math.random());
+            cube.setAttribute('draggable', 'false');
+            cube.addEventListener('mousedown', startDrag);
+            gameField.appendChild(cube);
+            return cube;
+        }
+
+        function createZone(pair, x, y) {
+            const zone = document.createElement('div');
+            zone.className = 'dropzone';
+            zone.style.left = x + 'px';
+            zone.style.top = y + 'px';
+            zone.style.borderColor = pair.zoneColor;
+            zone.innerHTML = `Зона<br><span>${pair.name}</span>`;
+            zone.setAttribute('data-color', pair.zoneColor);
+            gameField.appendChild(zone);
+            return zone;
+        }
+
+        function showMessage(text, color) {
+            messageDiv.innerText = text;
+            messageDiv.style.color = color;
+            setTimeout(() => {
+                if (messageDiv.innerText === text) messageDiv.innerText = '';
+            }, 1000);
+        }
+
+        function startDrag(e) {
+            if (!gameActive) return;
+            draggedCube = e.target.closest('.cube');
+            if (!draggedCube) return;
+            
+            isDragging = true;
+            const rect = draggedCube.getBoundingClientRect();
+            offsetX = e.clientX - rect.left;
+            offsetY = e.clientY - rect.top;
+            startMouseX = e.clientX;
+            startMouseY = e.clientY;
+            draggedCube.style.zIndex = '999';
+            draggedCube.classList.add('dragging');
+            
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', stopDrag);
+            e.preventDefault();
+        }
+
+        function onMouseMove(e) {
+            if (!isDragging || !draggedCube) return;
+            let newLeft = e.clientX - offsetX;
+            let newTop = e.clientY - offsetY;
+            const fieldRect = gameField.getBoundingClientRect();
+            newLeft = Math.min(Math.max(newLeft, 10), fieldRect.width - draggedCube.offsetWidth - 10);
+            newTop = Math.min(Math.max(newTop, 10), fieldRect.height - draggedCube.offsetHeight - 10);
+            draggedCube.style.left = newLeft + 'px';
+            draggedCube.style.top = newTop + 'px';
+        }
+
+        function stopDrag(e) {
+            if (!isDragging || !draggedCube) {
+                if (draggedCube) draggedCube.classList.remove('dragging');
+                draggedCube = null;
+                isDragging = false;
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', stopDrag);
+                return;
+            }
+            
+            const wasDragged = Math.abs(e.clientX - startMouseX) > 5 || Math.abs(e.clientY - startMouseY) > 5;
+            
+            if (wasDragged && draggedCube) {
+                checkDropOnZones(draggedCube);
+            }
+            
+            if (draggedCube) draggedCube.classList.remove('dragging');
+            draggedCube = null;
+            isDragging = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        function clearGame() {
+            cubes.forEach(c => c.remove());
+            zones.forEach(z => z.remove());
+            cubes = [];
+            zones = [];
+        }
+
+        function generateRound() {
+            if (!gameActive) return;
+            clearGame();
+            const bounds = getFieldBounds();
+            const w = bounds.width;
+            const h = bounds.height;
+            if (w < 100) return;
+
+            const count = 3;
+            for (let i = 0; i < count; i++) {
+                const pair = getRandomColorPair();
+                const cubeX = random(20, w - 100);
+                const cubeY = random(80, h - 100);
+                const cube = createCube(pair, cubeX, cubeY);
+                cubes.push(cube);
+
+                const zoneX = random(20, w - 140);
+                const zoneY = random(20, h - 140);
+                const zone = createZone(pair, zoneX, zoneY);
+                zones.push(zone);
+            }
+        }
+
+        function startTimer() {
+            if (interval) clearInterval(interval);
+            timeLeft = 5;
+            timerSpan.innerText = timeLeft;
+            interval = setInterval(() => {
+                if (!gameActive) return;
+                timeLeft--;
+                timerSpan.innerText = timeLeft;
+                if (timeLeft <= 0) {
+                    generateRound();
+                    timeLeft = 5;
+                    timerSpan.innerText = timeLeft;
+                }
+            }, 1000);
+        }
+
+        function resetGame() {
+            gameActive = true;
+            score = 0;
+            scoreSpan.innerText = score;
+            if (interval) clearInterval(interval);
+            clearGame();
+            generateRound();
+            startTimer();
+            showMessage('НОВАЯ ИГРА', '#00ff41');
+        }
+
+        window.addEventListener('resize', () => {
+            if (gameActive) generateRound();
+        });
+
+        resetBtn.addEventListener('click', resetGame);
+        resetGame();
+
+        document.body.addEventListener('dragover', e => e.preventDefault());
+        document.body.addEventListener('drop', e => e.preventDefault());
+    </script>
+</body>
+</html>

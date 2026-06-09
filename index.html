@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dragging</title>
+    <style>
+    body {
+        background: linear-gradient(180deg, #a200ff, #c300ff, #ff00ea, #7700ff);
+        background-size: 100% 400%;
+        animation: gradientMove 10s ease infinite;
+        min-height: 100vh;
+    }
+    button {
+        background: #6b0b97;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 50px;  
+        font-size: 1rem;
+        cursor: pointer;
+        transition: 0.3s;
+    }
+    .logo {
+        display: flex;
+        align-items: flex-end; 
+        gap: 15px;
+        position: absolute;
+        top: 20px;
+        left: 20px;
+    }
+    .logo h2 {
+        margin-bottom: 5px;  
+        font-family:'Courier New', Courier, monospace;
+        color: #181717;
+    }
+
+
+    button:hover {
+        background: #6f00ff;
+        transform: scale(1.02);
+    }
+
+    @keyframes gradientMove {
+        0% { background-position: 0% 0%; }
+        50% { background-position: 0% 100%; }
+        100% { background-position: 0% 0%; }
+    }
+    .top-center {
+        text-align: center;
+        width: 100%;
+        position: absolute;
+        top: 20px;
+        left: 0;
+        font-family:'Courier New', Courier, monospace;
+        color: #181717;
+    }
+    .down-top-center {
+        text-align: center;
+        width: 100%;
+        position: absolute;
+        top: 80px;
+        left: 0;
+        font-family:'Courier New', Courier, monospace;
+        color: #181717;
+    }
+    #drag {
+        position: absolute;
+        cursor: grab;
+        background: #262627;
+        border: 1px solid #7d0cbe;
+        padding: 10px;
+        border-radius: 10px;
+        user-select: none;
+    }
+    #drag:active {
+        cursor: grabbing;
+    }
+    
+    </style>
+</head>
+<body>
+    <div class="top-center">
+        <h1>Dragging</h1>
+        <button onclick="window.location.href='game.html'">Играть</button>
+
+        
+
+            
+
+
+        </div>
+            
+    </div>
+<div class="logo"><img src="logo.jpg" alt="Project Image" style="width: 70px; height: 70px;"> <h2> by @misafemboy | миша фембой </h2></div>
+
+<script>
+    const drag = document.getElementById('drag');
+    let offsetX, offsetY, isDrag = false;
+    
+    drag.addEventListener('mousedown', (e) => {
+        isDrag = true;
+        offsetX = e.clientX - drag.offsetLeft;
+        offsetY = e.clientY - drag.offsetTop;
+        drag.style.cursor = 'grabbing';
+    });
+    
+    document.addEventListener('mousemove', (e) => {
+        if (isDrag) {
+            drag.style.left = (e.clientX - offsetX) + 'px';
+            drag.style.top = (e.clientY - offsetY) + 'px';
+        }
+    });
+    
+    document.addEventListener('mouseup', () => {
+        isDrag = false;
+        drag.style.cursor = 'grab';
+    });
+</script>
+
+    
+
+</body>
+</html>
